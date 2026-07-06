@@ -1,0 +1,242 @@
+{
+  "denial_rate_by_payer_type": {
+    "Medicaid MCO": {
+      "denial_rate": 0.3055198973042362,
+      "n": 779
+    },
+    "Medicare Advantage": {
+      "denial_rate": 0.25448028673835127,
+      "n": 558
+    },
+    "BCBS": {
+      "denial_rate": 0.2127659574468085,
+      "n": 517
+    },
+    "Commercial": {
+      "denial_rate": 0.14933135215453194,
+      "n": 1346
+    }
+  },
+  "denial_rate_by_visit_type": {
+    "Inpatient": {
+      "denial_rate": 0.3057228915662651,
+      "n": 664
+    },
+    "Outpatient": {
+      "denial_rate": 0.1997291807718348,
+      "n": 1477
+    },
+    "Emergency": {
+      "denial_rate": 0.1827637444279346,
+      "n": 673
+    },
+    "Observation": {
+      "denial_rate": 0.18134715025906736,
+      "n": 386
+    }
+  },
+  "denial_rate_by_payer_id": {
+    "P008": {
+      "denial_rate": 0.37117903930131,
+      "n": 229
+    },
+    "P007": {
+      "denial_rate": 0.2967032967032967,
+      "n": 273
+    },
+    "P006": {
+      "denial_rate": 0.2737226277372263,
+      "n": 274
+    },
+    "P012": {
+      "denial_rate": 0.259927797833935,
+      "n": 277
+    },
+    "P005": {
+      "denial_rate": 0.23591549295774647,
+      "n": 284
+    },
+    "P010": {
+      "denial_rate": 0.2350230414746544,
+      "n": 217
+    },
+    "P003": {
+      "denial_rate": 0.20634920634920634,
+      "n": 252
+    },
+    "P009": {
+      "denial_rate": 0.19666666666666666,
+      "n": 300
+    },
+    "P002": {
+      "denial_rate": 0.1693548387096774,
+      "n": 248
+    },
+    "P004": {
+      "denial_rate": 0.1523809523809524,
+      "n": 210
+    },
+    "P011": {
+      "denial_rate": 0.12462006079027356,
+      "n": 329
+    },
+    "P001": {
+      "denial_rate": 0.11074918566775244,
+      "n": 307
+    }
+  },
+  "denial_rate_by_binary_flag": [
+    {
+      "flag": "missing_documentation_flag",
+      "denial_rate_when_0": 0.17642526964560862,
+      "denial_rate_when_1": 0.38576158940397354,
+      "n_at_1": 604
+    },
+    {
+      "flag": "prior_auth_required",
+      "denial_rate_when_0": 0.18397177419354838,
+      "denial_rate_when_1": 0.2680921052631579,
+      "n_at_1": 1216
+    },
+    {
+      "flag": "referral_required",
+      "denial_rate_when_0": 0.20515058926233087,
+      "denial_rate_when_1": 0.24312431243124313,
+      "n_at_1": 909
+    },
+    {
+      "flag": "referral_present",
+      "denial_rate_when_0": 0.2179434657927079,
+      "denial_rate_when_1": 0.20948616600790515,
+      "n_at_1": 759
+    },
+    {
+      "flag": "is_in_network",
+      "denial_rate_when_0": 0.24871355060034306,
+      "denial_rate_when_1": 0.20863584256782575,
+      "n_at_1": 2617
+    },
+    {
+      "flag": "has_prior_auth",
+      "denial_rate_when_0": 0.22549019607843138,
+      "denial_rate_when_1": 0.20126782884310618,
+      "n_at_1": 1262
+    },
+    {
+      "flag": "eligibility_verified",
+      "denial_rate_when_0": 0.3595238095238095,
+      "denial_rate_when_1": 0.19424460431654678,
+      "n_at_1": 2780
+    }
+  ],
+  "auth_and_referral_gaps": {
+    "auth_gap_rate_overall": 0.096875,
+    "denial_rate_when_auth_gap": 0.4645161290322581,
+    "denial_rate_when_no_auth_gap": 0.1892733564013841,
+    "referral_gap_rate_overall": 0.0815625,
+    "denial_rate_when_referral_gap": 0.32950191570881227,
+    "denial_rate_when_no_referral_gap": 0.2058523307247363
+  },
+  "numeric_medians_by_outcome": {
+    "total_billed": {
+      "median_not_denied": 7705.89,
+      "median_denied": 9281.05
+    },
+    "expected_payment": {
+      "median_not_denied": 3773.38,
+      "median_denied": 4089.38
+    },
+    "num_procedures": {
+      "median_not_denied": 3.0,
+      "median_denied": 4.0
+    },
+    "num_diagnoses": {
+      "median_not_denied": 5.0,
+      "median_denied": 5.0
+    },
+    "days_to_submit": {
+      "median_not_denied": 16.0,
+      "median_denied": 19.0
+    }
+  },
+  "payment_ratio_by_outcome": {
+    "median_ratio_not_denied": 0.5134965676934142,
+    "median_ratio_denied": 0.4578351462059186
+  },
+  "service_month_drift": {
+    "2024-01": {
+      "denial_rate": 0.24817518248175183,
+      "n": 274
+    },
+    "2024-02": {
+      "denial_rate": 0.2,
+      "n": 245
+    },
+    "2024-03": {
+      "denial_rate": 0.2222222222222222,
+      "n": 279
+    },
+    "2024-04": {
+      "denial_rate": 0.19083969465648856,
+      "n": 262
+    },
+    "2024-05": {
+      "denial_rate": 0.2,
+      "n": 255
+    },
+    "2024-06": {
+      "denial_rate": 0.16725978647686832,
+      "n": 281
+    },
+    "2024-07": {
+      "denial_rate": 0.23046875,
+      "n": 256
+    },
+    "2024-08": {
+      "denial_rate": 0.22962962962962963,
+      "n": 270
+    },
+    "2024-09": {
+      "denial_rate": 0.18359375,
+      "n": 256
+    },
+    "2024-10": {
+      "denial_rate": 0.1978798586572438,
+      "n": 283
+    },
+    "2024-11": {
+      "denial_rate": 0.2604166666666667,
+      "n": 288
+    },
+    "2024-12": {
+      "denial_rate": 0.2589641434262948,
+      "n": 251
+    }
+  },
+  "denial_reason_breakdown": {
+    "Payer policy or medical necessity issue": {
+      "share_of_denials": 0.20260492040520983
+    },
+    "Documentation incomplete or missing": {
+      "share_of_denials": 0.170767004341534
+    },
+    "Patient eligibility could not be verified": {
+      "share_of_denials": 0.13314037626628075
+    },
+    "Claim submitted after timely filing deadline": {
+      "share_of_denials": 0.12011577424023155
+    },
+    "Authorization required but not on file": {
+      "share_of_denials": 0.10564399421128799
+    },
+    "Procedure or diagnosis coding error": {
+      "share_of_denials": 0.09985528219971057
+    },
+    "Provider not in network for this payer": {
+      "share_of_denials": 0.09696092619392185
+    },
+    "Referral required but not present": {
+      "share_of_denials": 0.07091172214182344
+    }
+  }
+}

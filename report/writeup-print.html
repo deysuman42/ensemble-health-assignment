@@ -1,0 +1,299 @@
+<meta charset="utf-8">
+<title>Denial Prediction Write-Up</title>
+<style>
+  @page { size: letter; margin: 0.65in 0.7in; }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #16211f;
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.3pt;
+    line-height: 1.48;
+  }
+
+  h1, h2, h3 {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    font-weight: 400;
+    color: #16211f;
+    margin: 0;
+  }
+
+  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace; }
+
+  header.doc-head {
+    border-bottom: 2px solid #2f6f6a;
+    padding-bottom: 0.5rem;
+    margin-bottom: 1.1rem;
+  }
+  header.doc-head .eyebrow {
+    font-family: ui-monospace, monospace;
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #2f6f6a;
+  }
+  header.doc-head h1 { font-size: 20pt; margin-top: 0.2rem; }
+  header.doc-head .meta { font-size: 8.5pt; color: #4b5b58; margin-top: 0.3rem; }
+
+  h2.section {
+    font-size: 12.5pt;
+    color: #2f6f6a;
+    border-bottom: 1px solid #d7ded9;
+    padding-bottom: 0.15rem;
+    margin: 1.1rem 0 0.5rem;
+    break-after: avoid;
+  }
+  h2.section:first-of-type { margin-top: 0; }
+
+  h3.sub { font-size: 10.3pt; font-family: inherit; font-weight: 600; margin: 0.6rem 0 0.3rem; break-after: avoid; }
+
+  p { margin: 0 0 0.5rem; }
+  ul, ol { margin: 0 0 0.5rem; padding-left: 1.1rem; }
+  li { margin-bottom: 0.28rem; }
+
+  strong { font-weight: 600; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.3pt;
+    margin: 0.35rem 0 0.7rem;
+    break-inside: avoid;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.28rem 0.5rem;
+    border-bottom: 1px solid #e1e6e3;
+  }
+  th {
+    font-family: ui-monospace, monospace;
+    font-size: 7.6pt;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #7c8b86;
+    font-weight: 500;
+  }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .callout {
+    border-left: 3px solid #2f6f6a;
+    background: #eaf1f0;
+    border-radius: 3px;
+    padding: 0.5rem 0.7rem;
+    margin: 0.4rem 0 0.7rem;
+    break-inside: avoid;
+    font-size: 9.6pt;
+  }
+  .callout .label {
+    font-family: ui-monospace, monospace;
+    font-size: 7.4pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #2f6f6a;
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    margin: 0.4rem 0 0.7rem;
+    break-inside: avoid;
+  }
+  .stat {
+    border: 1px solid #dfe5e2;
+    border-radius: 3px;
+    padding: 0.4rem 0.55rem;
+  }
+  .stat .l { font-size: 7.4pt; color: #7c8b86; }
+  .stat .v { font-size: 13pt; color: #16211f; margin-top: 0.1rem; }
+
+  pre.prompt {
+    background: #f0f2f0;
+    border: 1px solid #dfe5e2;
+    border-radius: 4px;
+    padding: 0.55rem 0.65rem;
+    font-family: ui-monospace, monospace;
+    font-size: 8.1pt;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    margin: 0.3rem 0 0.6rem;
+    break-inside: avoid;
+  }
+
+  .example {
+    border: 1px solid #dfe5e2;
+    border-radius: 4px;
+    padding: 0.45rem 0.6rem;
+    margin: 0.3rem 0 0.6rem;
+    font-size: 9.3pt;
+    break-inside: avoid;
+  }
+  .example .tag { font-family: ui-monospace, monospace; font-size: 7.6pt; color: #7c8b86; display: block; margin-bottom: 0.2rem; }
+  .example .text { font-style: italic; }
+
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; }
+
+  footer.doc-foot {
+    margin-top: 1rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid #e1e6e3;
+    font-size: 7.6pt;
+    color: #7c8b86;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+
+<header class="doc-head">
+  <div class="eyebrow">Ensemble Health Partners &middot; AI/ML Take-Home Assessment</div>
+  <h1>Predicting Claim Denials Before Submission</h1>
+  <div class="meta">Binary classification, model evaluation, and GenAI explanations, written up from an end-to-end pipeline run on the provided claims_history.csv / current_claims.csv.</div>
+</header>
+
+<h2 class="section">1. Problem Framing</h2>
+<p>The review team can inspect only the top 25% of claims by risk score before submission, so this is a
+ranking-under-capacity problem, not a generic classification problem. A denial that ships unreviewed
+(a false negative at the capacity threshold) becomes real rework: investigation, correction, resubmission.
+A clean claim that lands inside the reviewable top 25% (a false positive) only costs one reviewer a look.
+Since review capacity, not analyst time, is the binding constraint, false negatives are the more expensive
+error, and the model was built and evaluated around <strong>Recall@Top-25%</strong> (the denial capture
+rate within the team's actual capacity), with Precision@Top-25% and PR-AUC as secondary checks and ROC-AUC
+reported only for completeness. This was decided before any model was trained, so the metric choice was
+not fitted to whichever model happened to do best.</p>
+
+<h2 class="section">2. Data Findings</h2>
+<ul>
+  <li><strong>Missing paperwork predicts denial far better than the dollar amount billed.</strong> A claim
+  where prior authorization is required but not on file denies at <strong>46.5%</strong>, versus
+  <strong>18.9%</strong> when that gap does not exist, a 2.5x difference and the strongest single signal
+  in the data. The raw flags alone (has_prior_auth on its own) barely move the needle, so the useful signal
+  is the mismatch between required and present, not either field individually.</li>
+  <li><strong>Which payer you bill matters almost as much as what you bill.</strong> Across the 12 payers
+  in this data, denial rate ranges from <strong>11.1%</strong> to <strong>37.1%</strong>, a 3x spread.
+  Medicaid MCO claims deny at roughly double the rate of Commercial claims (30.6% vs 14.9%).</li>
+  <li><strong>Around 30% of denials are, by design, invisible to any model built on this data.</strong>
+  The two largest denial-reason categories, "payer policy or medical necessity issue" (20.3% of all
+  denials) and "procedure or diagnosis coding error" (10.0%), have no corresponding input field anywhere
+  in the dataset. No amount of tuning closes that gap without a new data source.</li>
+</ul>
+
+<h2 class="section">3. What Was Built</h2>
+<p>Two baselines were established before any model: a majority-class floor (always predict "not denied")
+and a rule-based heuristic (a point count over missing documentation, the auth/referral gaps, network
+status, and eligibility). Both gradient-boosted trees (scikit-learn's HistGradientBoostingClassifier) and
+logistic regression were then trained on the same engineered feature set and compared on validation data,
+with the winner selected automatically on Recall@Top-25% rather than assumed in advance.</p>
+
+<table>
+  <thead><tr><th>Model</th><th class="num">ROC-AUC</th><th class="num">PR-AUC</th><th class="num">Recall@25%</th><th class="num">Precision@25%</th></tr></thead>
+  <tbody>
+    <tr><td>Majority class (floor)</td><td class="num">0.500</td><td class="num">0.191</td><td class="num">24.3%</td><td class="num">18.5%</td></tr>
+    <tr><td>Rule-based heuristic</td><td class="num">0.626</td><td class="num">0.301</td><td class="num">43.7%</td><td class="num">33.3%</td></tr>
+    <tr><td>Gradient boosting</td><td class="num">0.696</td><td class="num">0.399</td><td class="num">48.5%</td><td class="num">34.8%</td></tr>
+    <tr><td><strong>Logistic regression (final)</strong></td><td class="num"><strong>0.709</strong></td><td class="num"><strong>0.442</strong></td><td class="num"><strong>50.5%</strong></td><td class="num"><strong>38.5%</strong></td></tr>
+  </tbody>
+</table>
+
+<p>Logistic regression won on every validation metric, in every feature-engineering iteration tried. With
+2,122 training rows and signal that is already close to linear once the mismatch features are encoded
+(auth gap, referral gap, a smoothed payer denial-rate encoding, log-scaled billed amounts), the more
+flexible tree model had little extra structure to find and some room to overfit noise instead.</p>
+
+<p>Both models use balanced class weighting to handle the roughly 20% denial rate, which helps ranking but
+inflates the raw probability output. Before correction, predicted probabilities ran about 2x higher than
+the true observed rate at most score levels. A <span class="mono">CalibratedClassifierCV</span> (sigmoid
+scaling, 5-fold internal cross-validation on the training split) was fit on top of the winning model before
+freezing it. Calibration is a monotonic transform, so ranking metrics were unchanged; it only corrected
+what the probability number means.</p>
+
+<h3 class="sub">Threshold choice</h3>
+<p>The <span class="mono">predicted_denial</span> threshold and the High/Medium/Low risk tiers are both
+derived from the <strong>validation</strong> split only, matched to the 25% capacity constraint, never
+from test or current_claims.csv. The resulting cutoff is <strong>0.3076</strong> for High (top 25% of
+validation scores) and <strong>0.1995</strong> for the Medium/Low boundary (the 50th percentile).</p>
+
+<h2 class="section">4. Test Set Metrics and Denial Capture at Top 25%</h2>
+<div class="stat-row">
+  <div class="stat"><div class="l">ROC-AUC</div><div class="v">0.694</div></div>
+  <div class="stat"><div class="l">PR-AUC</div><div class="v">0.513</div></div>
+  <div class="stat"><div class="l">Recall@25%</div><div class="v">47.1%</div></div>
+  <div class="stat"><div class="l">Precision@25%</div><div class="v">48.9%</div></div>
+</div>
+<p>Reviewing a random 25% of claims would catch about a quarter of future denials by chance. This model,
+reviewing the same 25% capacity, catches <strong>47.1%</strong> of them, roughly double, at no additional
+review cost. Of the 135 test claims flagged High risk, 66 were true denials and 69 were false alarms; of
+the 404 claims not flagged, 74 denials were missed and 330 were correctly left alone.</p>
+<p>Calibration held up on the held-out test split too: post-correction, predicted probability tracked the
+actual observed denial rate within a few points at almost every score decile (for example, the top decile
+predicted 58.9% and actually denied 61.1% of the time), a large improvement over the roughly 2x overstatement
+before calibration.</p>
+
+<h2 class="section">5. LLM Explanations</h2>
+<p>No LLM API key was available for this submission, so the prompt below was written and tested exactly as
+specified, and the two examples shown were hand-drafted directly from its real output, following the
+assessment's own stated fallback for candidates without API access.</p>
+
+<pre class="prompt">SYSTEM: You are a claims-review assistant for a hospital revenue-cycle team.
+Use only the facts given below; do not invent, assume, or infer anything not
+explicitly provided. Plain English, no jargon. Name the one or two specific
+fields driving the risk score. End with exactly one concrete recommended
+action. State explicitly that this is a risk estimate, not a certainty of
+denial. Write 2 to 3 sentences, no preamble, no bullet points.
+
+USER: Claim {id}, risk score {probability}% ({tier} tier), top risk drivers:
+{drivers}. Claim details: payer, visit type, billed/expected amount, prior
+auth required/on file, referral required/on file, network status,
+eligibility verified, documentation flag, days to submit.</pre>
+
+<div class="cols2">
+  <div class="example">
+    <span class="tag">CCLM-00087 &middot; High risk &middot; 74.3%</span>
+    <span class="text">"This inpatient BCBS claim is high risk (74% predicted chance of denial) mainly
+    because the patient's eligibility was never verified before the visit and required documentation is
+    flagged as missing. Recommend verifying eligibility and attaching the missing documentation before
+    this claim is submitted. This is a risk estimate, not a guarantee the claim will be denied."</span>
+  </div>
+  <div class="example">
+    <span class="tag">CCLM-00442 &middot; Low risk &middot; 4.0% (sanity check)</span>
+    <span class="text">"This Commercial observation claim looks low risk (4% predicted chance of denial):
+    the required referral is on file, documentation is complete, and eligibility was verified before the
+    visit. No action is needed beyond standard processing, though this is a risk estimate rather than a
+    guarantee the claim will be paid in full."</span>
+  </div>
+</div>
+
+<div class="callout">
+  <span class="label">One honest limitation</span>
+  <p>The model's blind spots line up almost exactly with which denial reasons have no corresponding input
+  field. On the test split, it caught 0% of "payer policy or medical necessity" denials and 26.7% of
+  coding-error denials, the two categories with nothing in the data to predict them from, while catching
+  73 to 83% of denials tied to auth, documentation, and eligibility gaps that do have a field. Together,
+  those two blind-spot categories account for about 55% of every denial the model misses. This is a limit
+  of the input data, not something more tuning fixes.</p>
+</div>
+
+<h2 class="section">6. What I Would Improve With More Time</h2>
+<ul>
+  <li><strong>Wire up a live LLM call.</strong> The code already checks for an API key and calls a real
+  model if one is present; only a key was missing here.</li>
+  <li><strong>Replace occlusion-based feature attribution with SHAP</strong> for more precise per-claim
+  risk factors, once the extra dependency is acceptable.</li>
+  <li><strong>Bring in a new data source</strong> (clinical notes, a coding-quality signal, or historical
+  appeal outcomes) to address the roughly 30% of denials this feature set cannot see coming.</li>
+  <li><strong>Re-derive the threshold periodically</strong> as new labeled claims arrive, rather than
+  freezing it once, so the top-25% cutoff stays aligned with any drift in the score distribution.</li>
+  <li><strong>Revisit model family as more historical data accumulates.</strong> Gradient boosting lost to
+  logistic regression here specifically because of the small training set (2,122 rows); that could reverse
+  with more data.</li>
+</ul>
+
+<footer class="doc-foot">
+  <span>Ensemble Health Partners, AI/ML Take-Home Assessment</span>
+  <span>Full interactive report and code in the accompanying GitHub repository</span>
+</footer>

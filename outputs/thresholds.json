@@ -1,0 +1,9 @@
+{
+  "predicted_denial_threshold": 0.30759072870585247,
+  "risk_tier_cutoffs": {
+    "high_at_or_above": 0.30759072870585247,
+    "medium_at_or_above": 0.19952181873090705,
+    "low_below": 0.19952181873090705
+  },
+  "derived_from": "validation split, matching top-25% review capacity"
+}

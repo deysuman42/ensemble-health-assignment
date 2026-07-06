@@ -1,0 +1,56 @@
+{
+  "capture_rate_by_denial_reason": {
+    "Payer policy or medical necessity issue": {
+      "n": 28,
+      "capture_rate": 0.0,
+      "mean_predicted_prob": 0.1605218504764765
+    },
+    "Provider not in network for this payer": {
+      "n": 10,
+      "capture_rate": 0.2,
+      "mean_predicted_prob": 0.23528885736293267
+    },
+    "Procedure or diagnosis coding error": {
+      "n": 15,
+      "capture_rate": 0.26666666666666666,
+      "mean_predicted_prob": 0.2876257907814649
+    },
+    "Referral required but not present": {
+      "n": 11,
+      "capture_rate": 0.5454545454545454,
+      "mean_predicted_prob": 0.33116585913075697
+    },
+    "Claim submitted after timely filing deadline": {
+      "n": 22,
+      "capture_rate": 0.6363636363636364,
+      "mean_predicted_prob": 0.36908961464857504
+    },
+    "Authorization required but not on file": {
+      "n": 15,
+      "capture_rate": 0.7333333333333333,
+      "mean_predicted_prob": 0.47154976057920617
+    },
+    "Documentation incomplete or missing": {
+      "n": 21,
+      "capture_rate": 0.8095238095238095,
+      "mean_predicted_prob": 0.44931435046711254
+    },
+    "Patient eligibility could not be verified": {
+      "n": 18,
+      "capture_rate": 0.8333333333333334,
+      "mean_predicted_prob": 0.4746471944053056
+    }
+  },
+  "share_of_missed_denials_by_reason": {
+    "Payer policy or medical necessity issue": 0.39436619718309857,
+    "Procedure or diagnosis coding error": 0.15492957746478872,
+    "Provider not in network for this payer": 0.11267605633802817,
+    "Claim submitted after timely filing deadline": 0.11267605633802817,
+    "Referral required but not present": 0.07042253521126761,
+    "Authorization required but not on file": 0.056338028169014086,
+    "Documentation incomplete or missing": 0.056338028169014086,
+    "Patient eligibility could not be verified": 0.04225352112676056
+  },
+  "n_denied_in_test": 140,
+  "n_missed_outside_top_25pct": 71
+}

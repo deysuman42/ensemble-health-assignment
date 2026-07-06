@@ -1,0 +1,540 @@
+<title>Denial Prediction — Working Plan</title>
+<style>
+  :root {
+    --bg: #eef1f0;
+    --surface: #e4e9e7;
+    --ink: #16211f;
+    --ink-soft: #4b5b58;
+    --ink-faint: #79877f;
+    --accent: #2f6f6a;
+    --accent-ink: #dff2ef;
+    --accent-soft: #dbe8e5;
+    --line: rgba(22, 33, 31, 0.15);
+    --risk-high: #a84a2a;
+    --risk-medium: #a17726;
+    --risk-low: #3c7350;
+    --shadow: 0 1px 2px rgba(22, 33, 31, 0.06);
+  }
+  :root[data-theme="dark"] {
+    --bg: #101614;
+    --surface: #182220;
+    --ink: #e7ede9;
+    --ink-soft: #a9b8b2;
+    --ink-faint: #718077;
+    --accent: #63b3a7;
+    --accent-ink: #0d1a17;
+    --accent-soft: #1d3430;
+    --line: rgba(231, 237, 233, 0.14);
+    --risk-high: #e2825c;
+    --risk-medium: #dcb15f;
+    --risk-low: #74c090;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101614;
+      --surface: #182220;
+      --ink: #e7ede9;
+      --ink-soft: #a9b8b2;
+      --ink-faint: #718077;
+      --accent: #63b3a7;
+      --accent-ink: #0d1a17;
+      --accent-soft: #1d3430;
+      --line: rgba(231, 237, 233, 0.14);
+      --risk-high: #e2825c;
+      --risk-medium: #dcb15f;
+      --risk-low: #74c090;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 6rem;
+  }
+
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  h1 {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    font-weight: 400;
+    font-size: clamp(1.9rem, 4vw, 2.5rem);
+    line-height: 1.2;
+    margin: 0.5rem 0 0;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  .dek {
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    max-width: 62ch;
+    margin: 1rem 0 0;
+  }
+
+  .constraint {
+    margin-top: 2.25rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    border-radius: 3px;
+    padding: 1rem 1.25rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem 0.9rem;
+    box-shadow: var(--shadow);
+  }
+  .constraint dt {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    align-self: baseline;
+    padding-top: 0.15rem;
+  }
+  .constraint dd {
+    margin: 0;
+    color: var(--ink);
+  }
+  .constraint dd.muted { color: var(--ink-soft); }
+
+  nav.toc {
+    margin-top: 2.75rem;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 1rem 0;
+  }
+  nav.toc .label {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 0.6rem;
+    display: block;
+  }
+  nav.toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0;
+  }
+  nav.toc li {
+    font-size: 0.86rem;
+  }
+  nav.toc a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    padding: 0.15rem 0.7rem 0.15rem 0;
+    border-right: 1px solid var(--line);
+    margin-right: 0.65rem;
+    transition: color 0.15s ease;
+  }
+  nav.toc li:last-child a { border-right: none; margin-right: 0; }
+  nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+
+  .phases {
+    margin-top: 1rem;
+  }
+
+  .phase {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    gap: 0 1.25rem;
+    padding: 2rem 0;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 1.5rem;
+  }
+  .phase:first-child { padding-top: 2.25rem; }
+
+  .phase-num {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+    padding-top: 0.35rem;
+  }
+
+  .phase h2 {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-weight: 400;
+    font-size: 1.28rem;
+    margin: 0 0 0.85rem;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+
+  .phase .block {
+    margin: 0 0 0.75rem;
+    display: grid;
+    grid-template-columns: 4.3rem 1fr;
+    gap: 0.2rem 0.75rem;
+  }
+  .phase .block:last-child { margin-bottom: 0; }
+  .phase .block .tag {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding-top: 0.2rem;
+  }
+  .phase .block p {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--ink);
+  }
+  .phase .block.why p { color: var(--ink-soft); }
+
+  section.deliverables {
+    margin-top: 3rem;
+  }
+  section.deliverables h2, section.open h2 {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-weight: 400;
+    font-size: 1.4rem;
+    margin: 0 0 1.1rem;
+  }
+
+  .deliverable-grid {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .deliverable {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .deliverable .mark {
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+  .deliverable .body strong {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .deliverable .body span {
+    font-size: 0.87rem;
+    color: var(--ink-soft);
+  }
+  .deliverable code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 0.08em 0.4em;
+    border-radius: 3px;
+  }
+
+  .tiers {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    flex-wrap: wrap;
+  }
+  .tier {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+  .tier::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .tier.high { background: color-mix(in srgb, var(--risk-high) 16%, transparent); color: var(--risk-high); }
+  .tier.high::before { background: var(--risk-high); }
+  .tier.medium { background: color-mix(in srgb, var(--risk-medium) 16%, transparent); color: var(--risk-medium); }
+  .tier.medium::before { background: var(--risk-medium); }
+  .tier.low { background: color-mix(in srgb, var(--risk-low) 16%, transparent); color: var(--risk-low); }
+  .tier.low::before { background: var(--risk-low); }
+
+  section.open {
+    margin-top: 2.75rem;
+    background: var(--accent-soft);
+    border-radius: 6px;
+    padding: 1.5rem 1.6rem;
+  }
+  section.open h2 { color: var(--accent); font-size: 1.2rem; }
+  section.open ul {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+  section.open li {
+    margin-bottom: 0.6rem;
+    color: var(--ink);
+  }
+  section.open li:last-child { margin-bottom: 0; }
+
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.82rem;
+    color: var(--ink-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 560px) {
+    .phase { grid-template-columns: 1fr; gap: 0.4rem; }
+    .phase-num { padding-top: 0; }
+    .phase .block { grid-template-columns: 1fr; gap: 0.1rem; }
+  }
+</style>
+
+<div class="page">
+  <div class="eyebrow">Plan · no code written yet</div>
+  <h1>Denial prediction for Ensemble Health — how I'm going to approach it</h1>
+  <p class="dek">
+    A binary classifier that flags which submitted claims are likely to be denied,
+    scored against a real operating limit: the review team can only look at the
+    top 25% of claims before submission. Thirteen phases, in dependency order —
+    each one below states what it produces and why it has to happen there.
+  </p>
+
+  <dl class="constraint">
+    <dt>Constraint</dt>
+    <dd>Only the top 25% of claims by risk score get manually reviewed. This is the number the metric choice, the threshold, and the risk tiers all get derived from — not a default 0.5 cutoff.</dd>
+    <dt>Inputs</dt>
+    <dd class="muted"><code>claims_history.csv</code> — 3,200 rows, pre-split train / validation / test · <code>current_claims.csv</code> — 500 rows to score</dd>
+    <dt>Watch for</dt>
+    <dd class="muted">Target leakage via <code>is_denied</code> or <code>denial_reason</code> — the brief calls this out by name as the way this kind of model quietly fails.</dd>
+  </dl>
+
+  <nav class="toc">
+    <span class="label">Jump to phase</span>
+    <ol>
+      <li><a href="#p0">0 Scaffolding</a></li>
+      <li><a href="#p1">1 Leakage check</a></li>
+      <li><a href="#p2">2 EDA</a></li>
+      <li><a href="#p3">3 Features</a></li>
+      <li><a href="#p4">4 Metric framing</a></li>
+      <li><a href="#p5">5 Baselines</a></li>
+      <li><a href="#p6">6 Candidate model</a></li>
+      <li><a href="#p7">7 Threshold & tiers</a></li>
+      <li><a href="#p8">8 Test evaluation</a></li>
+      <li><a href="#p9">9 Score current claims</a></li>
+      <li><a href="#p10">10 Error analysis</a></li>
+      <li><a href="#p11">11 LLM explanations</a></li>
+      <li><a href="#p12">12 Write-up</a></li>
+    </ol>
+  </nav>
+
+  <div class="phases">
+
+    <article class="phase" id="p0">
+      <div class="phase-num">00</div>
+      <div>
+        <h2>Repo &amp; project scaffolding</h2>
+        <div class="block what"><span class="tag">What</span><p>Set up <code>data/</code>, <code>src/</code>, <code>outputs/</code>; pin dependencies in <code>requirements.txt</code>; stub the README.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>The submission is a GitHub link. A structured repo signals reproducible work, not a notebook that only ran once on my machine.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p1">
+      <div class="phase-num">01</div>
+      <div>
+        <h2>Data audit &amp; leakage check</h2>
+        <div class="block what"><span class="tag">What</span><p>Confirm <code>current_claims.csv</code> truly lacks <code>split</code>, <code>is_denied</code>, <code>denial_reason</code>; check split row counts and denial-rate balance across train/validation/test; check dtypes, nulls, <code>payer_id</code> cardinality.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>The brief names leakage as the single most likely way to fail this silently — a model that "looks great in training, fails on real data." Cheapest insurance, so it goes first.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p2">
+      <div class="phase-num">02</div>
+      <div>
+        <h2>Exploratory data analysis</h2>
+        <div class="block what"><span class="tag">What</span><p>Denial rate overall and by <code>payer_type</code>, <code>visit_type</code>, and each binary flag; distributions of billed/expected payment and days-to-submit; check <code>service_month</code> for drift.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>This is where the 2–3 findings for a non-technical manager actually come from, and it tells me which engineered features carry signal before I commit to an approach.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p3">
+      <div class="phase-num">03</div>
+      <div>
+        <h2>Feature engineering</h2>
+        <div class="block what"><span class="tag">What</span><p>Build <code>auth_gap</code> and <code>referral_gap</code> (required but not on file), <code>payment_ratio = expected_payment / total_billed</code>; one-hot encode <code>payer_type</code>, <code>visit_type</code>, <code>payer_id</code>; drop <code>claim_id</code>, <code>is_denied</code>, <code>denial_reason</code>.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>The raw required/present pairs are individually weak. The real signal is likely in the <em>gap</em> between them — encoding that explicitly gives even logistic regression a fair shot.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p4">
+      <div class="phase-num">04</div>
+      <div>
+        <h2>Metric framing — before touching a model</h2>
+        <div class="block what"><span class="tag">What</span><p>Primary metric: <strong>Recall@Top-25%</strong> (denial capture rate) and <strong>Precision@Top-25%</strong>. Secondary: PR-AUC. ROC-AUC as supporting only. Write down the cost asymmetry: a denial that ships unreviewed costs more than a clean claim the team reviews and clears, because review capacity is the binding constraint.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>The brief states the 25% capacity constraint should drive metric choice. Deciding this before modeling prevents optimizing for a misleading number like accuracy under class imbalance.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p5">
+      <div class="phase-num">05</div>
+      <div>
+        <h2>Baselines</h2>
+        <div class="block what"><span class="tag">What</span><p>Majority-class floor; a rule-based heuristic (point count over the obvious mismatch flags); logistic regression on the engineered features as the first real, interpretable model.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>Sets an honest bar. If a hand-written rule already catches most denials in the top 25%, that's worth reporting — and the final model has to beat something real, not just random.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p6">
+      <div class="phase-num">06</div>
+      <div>
+        <h2>Candidate model</h2>
+        <div class="block what"><span class="tag">What</span><p>Gradient-boosted trees (XGBoost/LightGBM, or scikit-learn's HistGradientBoosting to avoid extra dependencies), tuned on the <strong>validation</strong> split only — depth, learning rate, n_estimators, class weighting.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>Trees capture the nonlinear interactions between required/present flags and continuous fields without manual feature crossing, and expose feature importance / SHAP for phase 9's risk factors.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p7">
+      <div class="phase-num">07</div>
+      <div>
+        <h2>Threshold &amp; risk tiers</h2>
+        <div class="block what"><span class="tag">What</span><p>Pick the probability cutoff matching the top-25% capacity constraint using validation data; define risk tiers from the validation score distribution; document exact cutoffs in the README.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>The deliverable spec requires both a binary flag and a documented tier scheme. Deriving both from validation — never test — keeps the final numbers honest.</p></div>
+        <div class="tiers">
+          <span class="tier high">High risk</span>
+          <span class="tier medium">Medium risk</span>
+          <span class="tier low">Low risk</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="phase" id="p8">
+      <div class="phase-num">08</div>
+      <div>
+        <h2>Test set evaluation</h2>
+        <div class="block what"><span class="tag">What</span><p>Score the held-out test split once. Report ROC-AUC, PR-AUC, Recall@25%, Precision@25%, a confusion matrix at the capacity threshold, and a calibration check.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>Produces the exact numbers the write-up requires, and confirms the validation-tuned threshold actually generalizes.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p9">
+      <div class="phase-num">09</div>
+      <div>
+        <h2>Score current claims</h2>
+        <div class="block what"><span class="tag">What</span><p>Apply the frozen model to all 500 rows; compute <code>denial_probability</code>, <code>predicted_denial</code>, <code>risk_tier</code>, <code>top_risk_factors</code>; sort descending; write <code>predictions_current_claims.csv</code>.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>The literal Part 1 deliverable. Doing it only after the model is frozen against test-validated logic avoids quietly re-tuning against the scoring file.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p10">
+      <div class="phase-num">10</div>
+      <div>
+        <h2>Error analysis using <code style="font-size:0.85em">denial_reason</code></h2>
+        <div class="block what"><span class="tag">What</span><p>On the test split only, cross-tabulate <code>denial_reason</code> against the model's top risk factors and its misses — which denial categories does it catch vs. structurally miss?</p></div>
+        <div class="block why"><span class="tag">Why</span><p>Explicitly permitted by the brief, and it's the honest source for the write-up's required limitation — a model built only from structural fields can't see denials driven by clinical judgment it has no signal for.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p11">
+      <div class="phase-num">11</div>
+      <div>
+        <h2>LLM explanations for the top 10</h2>
+        <div class="block what"><span class="tag">What</span><p>Prompt fed only real field values, <code>denial_probability</code>, <code>risk_tier</code>, <code>top_risk_factors</code>. Grounded, plain language, one concrete action, an explicit "estimate not certainty" caveat, 2–3 sentences, low temperature, structured output. Run on the top 10, then on one low-risk claim as a sanity check.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>This is Part 2's actual grading surface — the brief is explicit that it's evaluating prompt design, not API plumbing. The low-risk check is the fastest way to catch a prompt that overclaims.</p></div>
+      </div>
+    </article>
+
+    <article class="phase" id="p12">
+      <div class="phase-num">12</div>
+      <div>
+        <h2>Write-up &amp; README</h2>
+        <div class="block what"><span class="tag">What</span><p>2–3 page PDF: problem framing, findings, baselines/model/threshold, test metrics, LLM prompt + example + one honest limitation, next steps. Plus a README covering structure, reproduction steps, and tier thresholds.</p></div>
+        <div class="block why"><span class="tag">Why</span><p>The brief says directly that focused, well-explained work beats complex work — so the write-up is a first-class deliverable, not a summary bolted on at the end.</p></div>
+      </div>
+    </article>
+
+  </div>
+
+  <section class="deliverables">
+    <h2>What ships at the end</h2>
+    <div class="deliverable-grid">
+      <div class="deliverable">
+        <div class="mark"></div>
+        <div class="body">
+          <strong><code>predictions_current_claims.csv</code></strong>
+          <span>All 500 current claims, sorted by denial_probability descending, with predicted_denial, risk_tier, top_risk_factors, and explanations for the top 10.</span>
+        </div>
+      </div>
+      <div class="deliverable">
+        <div class="mark"></div>
+        <div class="body">
+          <strong>GitHub repo</strong>
+          <span>Scaffolded source, reproducible environment, README with tier thresholds and rerun instructions.</span>
+        </div>
+      </div>
+      <div class="deliverable">
+        <div class="mark"></div>
+        <div class="body">
+          <strong>PDF write-up (2–3 pages)</strong>
+          <span>Framing, findings, model choices, test metrics, prompt + example + limitation, next steps.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="open">
+    <h2>Open questions I'm carrying forward</h2>
+    <ul>
+      <li>Assuming LLM API access for phase 11; if unavailable, falling back to a hand-drafted prompt plus 2–3 manually written example outputs, per the brief's own fallback allowance.</li>
+      <li>Actual class balance and split proportions get confirmed in phase 1 before I lock the imbalance-handling strategy (class weights vs. resampling).</li>
+      <li><code>payer_id</code> gets tried both included and excluded — 10 categories is low overfitting risk, but worth checking it isn't standing in for something the model shouldn't lean on.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Plan only — no model, script, or notebook has been written yet.</span>
+    <span>Ensemble Health · AI/ML take-home</span>
+  </footer>
+</div>

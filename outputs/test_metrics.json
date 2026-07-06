@@ -1,0 +1,91 @@
+{
+  "roc_auc": 0.6940028643036162,
+  "pr_auc": 0.5135443023631342,
+  "capacity_fraction": 0.25,
+  "capacity_threshold": 0.3216425448563093,
+  "recall_at_top_25pct": 0.4714285714285714,
+  "precision_at_top_25pct": 0.4888888888888889,
+  "confusion_matrix_at_capacity_threshold": {
+    "true_negative": 330,
+    "false_positive": 69,
+    "false_negative": 74,
+    "true_positive": 66
+  },
+  "capture_table": {
+    "top_10pct": {
+      "recall": 0.2357142857142857,
+      "precision": 0.6111111111111112
+    },
+    "top_25pct": {
+      "recall": 0.4714285714285714,
+      "precision": 0.4888888888888889
+    },
+    "top_50pct": {
+      "recall": 0.6857142857142857,
+      "precision": 0.35555555555555557
+    }
+  },
+  "calibration": [
+    {
+      "bin": 0,
+      "n": 54,
+      "mean_predicted_prob": 0.08304557266496702,
+      "actual_denial_rate": 0.12962962962962962
+    },
+    {
+      "bin": 1,
+      "n": 54,
+      "mean_predicted_prob": 0.1136742356817497,
+      "actual_denial_rate": 0.07407407407407407
+    },
+    {
+      "bin": 2,
+      "n": 54,
+      "mean_predicted_prob": 0.13755093682071173,
+      "actual_denial_rate": 0.14814814814814814
+    },
+    {
+      "bin": 3,
+      "n": 54,
+      "mean_predicted_prob": 0.1638899245165991,
+      "actual_denial_rate": 0.2962962962962963
+    },
+    {
+      "bin": 4,
+      "n": 54,
+      "mean_predicted_prob": 0.19452224657442255,
+      "actual_denial_rate": 0.16666666666666666
+    },
+    {
+      "bin": 5,
+      "n": 53,
+      "mean_predicted_prob": 0.23547566969379577,
+      "actual_denial_rate": 0.22641509433962265
+    },
+    {
+      "bin": 6,
+      "n": 54,
+      "mean_predicted_prob": 0.27744983845801535,
+      "actual_denial_rate": 0.24074074074074073
+    },
+    {
+      "bin": 7,
+      "n": 54,
+      "mean_predicted_prob": 0.3238913749308374,
+      "actual_denial_rate": 0.25925925925925924
+    },
+    {
+      "bin": 8,
+      "n": 54,
+      "mean_predicted_prob": 0.4062464199650899,
+      "actual_denial_rate": 0.4444444444444444
+    },
+    {
+      "bin": 9,
+      "n": 54,
+      "mean_predicted_prob": 0.5887712407456889,
+      "actual_denial_rate": 0.6111111111111112
+    }
+  ],
+  "fixed_predicted_denial_threshold_from_validation": 0.30759072870585247
+}

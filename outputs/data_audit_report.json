@@ -1,0 +1,141 @@
+{
+  "history_shape": [
+    3200,
+    20
+  ],
+  "current_shape": [
+    500,
+    17
+  ],
+  "history_dtypes_nulls": {
+    "dtypes": {
+      "claim_id": "object",
+      "payer_id": "object",
+      "payer_type": "object",
+      "visit_type": "object",
+      "total_billed": "float64",
+      "expected_payment": "float64",
+      "num_procedures": "int64",
+      "num_diagnoses": "int64",
+      "prior_auth_required": "int64",
+      "has_prior_auth": "int64",
+      "is_in_network": "int64",
+      "days_to_submit": "int64",
+      "missing_documentation_flag": "int64",
+      "eligibility_verified": "int64",
+      "referral_required": "int64",
+      "referral_present": "int64",
+      "split": "object",
+      "service_month": "object",
+      "is_denied": "int64",
+      "denial_reason": "object"
+    },
+    "null_counts": {
+      "claim_id": 0,
+      "payer_id": 0,
+      "payer_type": 0,
+      "visit_type": 0,
+      "total_billed": 0,
+      "expected_payment": 0,
+      "num_procedures": 0,
+      "num_diagnoses": 0,
+      "prior_auth_required": 0,
+      "has_prior_auth": 0,
+      "is_in_network": 0,
+      "days_to_submit": 0,
+      "missing_documentation_flag": 0,
+      "eligibility_verified": 0,
+      "referral_required": 0,
+      "referral_present": 0,
+      "split": 0,
+      "service_month": 0,
+      "is_denied": 0,
+      "denial_reason": 2509
+    }
+  },
+  "current_dtypes_nulls": {
+    "dtypes": {
+      "claim_id": "object",
+      "payer_id": "object",
+      "payer_type": "object",
+      "visit_type": "object",
+      "total_billed": "float64",
+      "expected_payment": "float64",
+      "num_procedures": "int64",
+      "num_diagnoses": "int64",
+      "prior_auth_required": "int64",
+      "has_prior_auth": "int64",
+      "is_in_network": "int64",
+      "days_to_submit": "int64",
+      "missing_documentation_flag": "int64",
+      "eligibility_verified": "int64",
+      "referral_required": "int64",
+      "referral_present": "int64",
+      "service_month": "object"
+    },
+    "null_counts": {
+      "claim_id": 0,
+      "payer_id": 0,
+      "payer_type": 0,
+      "visit_type": 0,
+      "total_billed": 0,
+      "expected_payment": 0,
+      "num_procedures": 0,
+      "num_diagnoses": 0,
+      "prior_auth_required": 0,
+      "has_prior_auth": 0,
+      "is_in_network": 0,
+      "days_to_submit": 0,
+      "missing_documentation_flag": 0,
+      "eligibility_verified": 0,
+      "referral_required": 0,
+      "referral_present": 0,
+      "service_month": 0
+    }
+  },
+  "split_balance": {
+    "row_counts": {
+      "train": 2122,
+      "validation": 539,
+      "test": 539
+    },
+    "denial_rate": {
+      "test": 0.2597402597402597,
+      "train": 0.2111215834118756,
+      "validation": 0.19109461966604824
+    }
+  },
+  "payer_id_values": [
+    "P001",
+    "P002",
+    "P003",
+    "P004",
+    "P005",
+    "P006",
+    "P007",
+    "P008",
+    "P009",
+    "P010",
+    "P011",
+    "P012"
+  ],
+  "payer_type_values": [
+    "BCBS",
+    "Commercial",
+    "Medicaid MCO",
+    "Medicare Advantage"
+  ],
+  "visit_type_values": [
+    "Emergency",
+    "Inpatient",
+    "Observation",
+    "Outpatient"
+  ],
+  "overall_denial_rate": 0.2159375,
+  "checks_passed": [
+    "no_leakage_columns_in_current",
+    "split_column_valid",
+    "target_column_binary",
+    "schema_parity_current_vs_history"
+  ]
+}

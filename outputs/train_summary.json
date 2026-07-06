@@ -1,0 +1,87 @@
+{
+  "winning_family": "logistic_regression",
+  "winning_params": {
+    "C": 1.0
+  },
+  "calibration": "CalibratedClassifierCV (sigmoid, cv=5) fit on the training split",
+  "val_report": {
+    "roc_auc": 0.7085819898459073,
+    "pr_auc": 0.4412916062520128,
+    "capacity_fraction": 0.25,
+    "capacity_threshold": 0.30759072870585247,
+    "recall_at_top_25pct": 0.5048543689320388,
+    "precision_at_top_25pct": 0.3851851851851852,
+    "confusion_matrix_at_capacity_threshold": {
+      "true_negative": 353,
+      "false_positive": 83,
+      "false_negative": 51,
+      "true_positive": 52
+    },
+    "capture_table": {
+      "top_10pct": {
+        "recall": 0.27184466019417475,
+        "precision": 0.5185185185185185
+      },
+      "top_25pct": {
+        "recall": 0.5048543689320388,
+        "precision": 0.3851851851851852
+      },
+      "top_50pct": {
+        "recall": 0.6990291262135923,
+        "precision": 0.26666666666666666
+      }
+    }
+  },
+  "feature_names": [
+    "total_billed",
+    "expected_payment",
+    "num_procedures",
+    "num_diagnoses",
+    "days_to_submit",
+    "prior_auth_required",
+    "has_prior_auth",
+    "is_in_network",
+    "missing_documentation_flag",
+    "eligibility_verified",
+    "referral_required",
+    "referral_present",
+    "auth_gap",
+    "referral_gap",
+    "payment_ratio",
+    "log1p_total_billed",
+    "log1p_expected_payment",
+    "auth_gap_and_missing_doc",
+    "auth_gap_and_oon",
+    "month_sin",
+    "month_cos",
+    "payer_denial_rate",
+    "payer_type_BCBS",
+    "payer_type_Commercial",
+    "payer_type_Medicaid MCO",
+    "payer_type_Medicare Advantage",
+    "visit_type_Emergency",
+    "visit_type_Inpatient",
+    "visit_type_Observation",
+    "visit_type_Outpatient"
+  ],
+  "candidate_comparison": {
+    "gradient_boosting": {
+      "family": "gradient_boosting",
+      "params": {
+        "max_depth": 6,
+        "learning_rate": 0.05,
+        "max_iter": 150
+      },
+      "recall_at_k": 0.4854368932038835,
+      "pr_auc": 0.3989453424832177
+    },
+    "logistic_regression": {
+      "family": "logistic_regression",
+      "params": {
+        "C": 1.0
+      },
+      "recall_at_k": 0.5048543689320388,
+      "pr_auc": 0.4418939802543281
+    }
+  }
+}

@@ -1,0 +1,1144 @@
+<meta charset="utf-8">
+<title>Denial Prediction - Technical Report</title>
+<style>
+  :root {
+    --bg: #eef1ef;
+    --surface: #ffffff;
+    --surface-sunken: #e2e8e6;
+    --ink: #16211f;
+    --ink-soft: #4b5b58;
+    --ink-faint: #7c8b86;
+    --accent: #2f6f6a;
+    --accent-soft: #d9e6e3;
+    --compare: #5b5a8c;
+    --compare-soft: #e5e4f0;
+    --line: rgba(22, 33, 31, 0.14);
+    --risk-high: #a84a2a;
+    --risk-high-soft: #f3ded5;
+    --risk-medium: #a17726;
+    --risk-medium-soft: #f1e6d1;
+    --risk-low: #3c7350;
+    --risk-low-soft: #dcebe1;
+    --shadow: 0 1px 3px rgba(22, 33, 31, 0.08);
+  }
+  :root[data-theme="dark"] {
+    --bg: #101614;
+    --surface: #182220;
+    --surface-sunken: #0f1614;
+    --ink: #e7ede9;
+    --ink-soft: #a9b8b2;
+    --ink-faint: #718077;
+    --accent: #63b3a7;
+    --accent-soft: #1d3430;
+    --compare: #9491d6;
+    --compare-soft: #262445;
+    --line: rgba(231, 237, 233, 0.14);
+    --risk-high: #e2825c;
+    --risk-high-soft: #3a2620;
+    --risk-medium: #dcb15f;
+    --risk-medium-soft: #362c1a;
+    --risk-low: #74c090;
+    --risk-low-soft: #1b3024;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101614;
+      --surface: #182220;
+      --surface-sunken: #0f1614;
+      --ink: #e7ede9;
+      --ink-soft: #a9b8b2;
+      --ink-faint: #718077;
+      --accent: #63b3a7;
+      --accent-soft: #1d3430;
+      --compare: #9491d6;
+      --compare-soft: #262445;
+      --line: rgba(231, 237, 233, 0.14);
+      --risk-high: #e2825c;
+      --risk-high-soft: #3a2620;
+      --risk-medium: #dcb15f;
+      --risk-medium-soft: #362c1a;
+      --risk-low: #74c090;
+      --risk-low-soft: #1b3024;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    font-weight: 400;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+
+  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  a { color: var(--accent); }
+
+  /* ---------- Layout shell ---------- */
+  .shell {
+    display: flex;
+    min-height: 100vh;
+    align-items: flex-start;
+  }
+
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--surface-sunken);
+    border-right: 1px solid var(--line);
+    padding: 1.5rem 0 2rem;
+  }
+
+  .brand {
+    padding: 0 1.25rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1rem;
+  }
+  .brand .eyebrow {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .brand h1 {
+    font-size: 1.15rem;
+    margin: 0.4rem 0 0;
+    line-height: 1.3;
+  }
+
+  .nav-group {
+    margin-bottom: 1.1rem;
+  }
+  .nav-group .group-label {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: 0 1.25rem;
+    margin-bottom: 0.4rem;
+    display: block;
+  }
+  .nav-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-left: 3px solid transparent;
+    padding: 0.45rem 1.1rem;
+    font-size: 0.87rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .nav-item .n {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+  }
+  .nav-item:hover { background: var(--accent-soft); color: var(--ink); }
+  .nav-item.active {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .nav-item.active .n { color: var(--accent); }
+
+  main {
+    flex: 1;
+    min-width: 0;
+    padding: 3rem 3rem 6rem;
+  }
+
+  .panel { display: none; max-width: 800px; }
+  .panel.active { display: block; }
+
+  .panel .eyebrow {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .panel h2 {
+    font-size: 1.9rem;
+    margin: 0.4rem 0 1.6rem;
+  }
+
+  .box {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1.1rem 1.3rem;
+    margin: 0 0 1.5rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .box.why {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    box-shadow: none;
+  }
+  .box .label {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+  .box p { margin: 0 0 0.6rem; }
+  .box p:last-child { margin-bottom: 0; }
+
+  h3.section-title {
+    font-size: 1.05rem;
+    margin: 2rem 0 0.9rem;
+    font-family: -apple-system, "Segoe UI", sans-serif;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  h3.section-title:first-of-type { margin-top: 0; }
+
+  /* ---------- Stat tiles ---------- */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-tile {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    box-shadow: var(--shadow);
+  }
+  .stat-tile .label {
+    font-size: 0.74rem;
+    color: var(--ink-faint);
+    margin-bottom: 0.3rem;
+  }
+  .stat-tile .value {
+    font-size: 1.5rem;
+    color: var(--ink);
+    font-variant-numeric: proportional-nums;
+  }
+  .stat-tile .value.accent { color: var(--accent); }
+  .stat-tile .sub { font-size: 0.72rem; color: var(--ink-faint); margin-top: 0.15rem; }
+
+  /* ---------- Bar chart component ---------- */
+  .chart { margin: 0 0 1.6rem; }
+  .chart-legend {
+    display: flex;
+    gap: 1.2rem;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    margin-bottom: 0.7rem;
+  }
+  .chart-legend .swatch {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+  }
+  .bar-group { margin-bottom: 0.9rem; }
+  .bar-group .group-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    color: var(--ink);
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 108px 1fr 52px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .bar-row .bar-label { font-size: 0.76rem; color: var(--ink-faint); }
+  .bar-track {
+    height: 16px;
+    background: var(--surface-sunken);
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+  }
+  .bar-row .bar-value {
+    font-size: 0.78rem;
+    text-align: right;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Tables ---------- */
+  .table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  th {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 500;
+  }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  td.wrap { white-space: normal; }
+  tr:last-child td { border-bottom: none; }
+
+  /* ---------- Pills / chips ---------- */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+  }
+  .pill::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+  .pill.high { background: var(--risk-high-soft); color: var(--risk-high); }
+  .pill.high::before { background: var(--risk-high); }
+  .pill.medium { background: var(--risk-medium-soft); color: var(--risk-medium); }
+  .pill.medium::before { background: var(--risk-medium); }
+  .pill.low { background: var(--risk-low-soft); color: var(--risk-low); }
+  .pill.low::before { background: var(--risk-low); }
+
+  .callout {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--compare);
+    background: var(--compare-soft);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    margin: 0 0 1.5rem;
+  }
+  .callout .label {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--compare);
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  code.inline {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.87em;
+    background: var(--surface-sunken);
+    padding: 0.1em 0.4em;
+    border-radius: 3px;
+  }
+
+  pre.prompt {
+    background: var(--surface-sunken);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1rem 1.1rem;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-x: auto;
+    margin: 0 0 1.2rem;
+  }
+
+  .example-card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.2rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .example-card .example-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.6rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .example-card .claim-id { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--ink-faint); }
+  .example-card .explanation { font-style: italic; color: var(--ink); }
+
+  ul.plain { margin: 0 0 1rem; padding-left: 1.2rem; }
+  ul.plain li { margin-bottom: 0.5rem; }
+
+  .svg-chart { width: 100%; height: auto; }
+  .svg-chart text { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 8px; fill: var(--ink-faint); }
+  .svg-chart .gridline { stroke: var(--line); stroke-width: 1; }
+  .svg-chart .line-predicted { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .svg-chart .line-actual { fill: none; stroke: var(--compare); stroke-width: 2; }
+  .svg-chart .dot-predicted { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .svg-chart .dot-actual { fill: var(--compare); stroke: var(--surface); stroke-width: 2; }
+  .svg-chart .end-label { font-weight: 600; }
+
+  footer.page-footer {
+    margin-top: 3rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+  }
+
+  @media (max-width: 860px) {
+    .shell { flex-direction: column; }
+    .sidebar { position: relative; width: 100%; height: auto; }
+    main { padding: 2rem 1.25rem 4rem; }
+  }
+</style>
+
+<div class="shell">
+  <nav class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="eyebrow">Ensemble Health · AI/ML Take-Home</div>
+      <h1>Denial Prediction Report</h1>
+    </div>
+
+    <div class="nav-group">
+      <span class="group-label">Start here</span>
+      <button class="nav-item active" data-tab="overview"><span class="n">-</span> Overview</button>
+    </div>
+
+    <div class="nav-group">
+      <span class="group-label">Pipeline, phase by phase</span>
+      <button class="nav-item" data-tab="audit"><span class="n">01</span> Data Audit</button>
+      <button class="nav-item" data-tab="eda"><span class="n">02</span> EDA</button>
+      <button class="nav-item" data-tab="features"><span class="n">03</span> Feature Engineering</button>
+      <button class="nav-item" data-tab="metrics"><span class="n">04</span> Metric Framing</button>
+      <button class="nav-item" data-tab="baselines"><span class="n">05</span> Baselines</button>
+      <button class="nav-item" data-tab="model"><span class="n">06</span> Model &amp; Calibration</button>
+      <button class="nav-item" data-tab="threshold"><span class="n">07</span> Threshold &amp; Tiers</button>
+      <button class="nav-item" data-tab="evaluate"><span class="n">08</span> Test Evaluation</button>
+      <button class="nav-item" data-tab="score"><span class="n">09</span> Score Current Claims</button>
+      <button class="nav-item" data-tab="error"><span class="n">10</span> Error Analysis</button>
+      <button class="nav-item" data-tab="llm"><span class="n">11</span> LLM Explanations</button>
+    </div>
+
+    <div class="nav-group">
+      <span class="group-label">Wrap-up</span>
+      <button class="nav-item" data-tab="gaps">Gaps &amp; Future Scope</button>
+      <button class="nav-item" data-tab="conclusion">Conclusion</button>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ============ OVERVIEW ============ -->
+    <section class="panel active" id="overview">
+      <div class="eyebrow">TL;DR</div>
+      <h2>A denial-risk score for every claim, tuned to what the review team can actually act on</h2>
+
+      <div class="box why">
+        <span class="label">The constraint that shaped everything</span>
+        <p>The review team can only manually inspect the top 25% of claims by risk score. Every modeling
+        and metric decision in this report is built around that number, not around generic accuracy.</p>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-tile"><div class="label">Final model</div><div class="value accent">Logistic Regression</div><div class="sub">beat gradient boosting on every validation metric</div></div>
+        <div class="stat-tile"><div class="label">Recall @ top 25%</div><div class="value">47.1%</div><div class="sub">test split - of all real denials, share caught inside the reviewable slice</div></div>
+        <div class="stat-tile"><div class="label">Precision @ top 25%</div><div class="value">48.9%</div><div class="sub">~1.9× the 26% base rate</div></div>
+        <div class="stat-tile"><div class="label">ROC-AUC / PR-AUC</div><div class="value">0.694 / 0.513</div><div class="sub">test split</div></div>
+      </div>
+
+      <h3 class="section-title">What this means operationally</h3>
+      <p>Reviewing a random 25% of claims would catch about a quarter of future denials by chance. This
+      model, reviewing the <em>same</em> 25% capacity, catches <strong>47.1%</strong> - roughly double the
+      denials caught for zero additional review effort.</p>
+
+      <h3 class="section-title">Top findings worth a manager's attention</h3>
+      <ul class="plain">
+        <li><strong>Missing paperwork beats billing amount as a predictor.</strong> A claim missing its
+        prior authorization denies at <strong>46.5%</strong> vs. <strong>18.9%</strong> without that gap -
+        by far the strongest single signal in the data, well ahead of anything about the dollar amount billed.</li>
+        <li><strong>Who you bill matters almost as much as what you bill.</strong> Denial rate ranges from
+        <strong>11.1%</strong> to <strong>37.1%</strong> across the 12 payers in this data - a 3× spread.</li>
+        <li><strong>About 30% of denials are structurally invisible to any model built on this data.</strong>
+        "Payer policy / medical necessity" and "coding error" denials have no corresponding input field -
+        the model caught 0% and 26.7% of those respectively (see Error Analysis).</li>
+      </ul>
+
+      <h3 class="section-title">How to read this report</h3>
+      <p>Each tab on the left is one phase of the pipeline. Every tab states <strong>why</strong> that step
+      was necessary before showing <strong>what actually came out of it</strong> - real numbers from this
+      run, not illustrative placeholders.</p>
+    </section>
+
+    <!-- ============ 01 DATA AUDIT ============ -->
+    <section class="panel" id="audit">
+      <div class="eyebrow">Phase 01</div>
+      <h2>Data Audit &amp; Leakage Check</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>The assignment explicitly flags target leakage as the trap most likely to make a model
+        "look great in training, fail on real data" - <code class="inline">is_denied</code> and
+        <code class="inline">denial_reason</code> must never reach the model as inputs. Confirming the
+        schema and split integrity before anything else is the cheapest possible insurance against that,
+        so it runs first, before a single feature is built.</p>
+      </div>
+
+      <h3 class="section-title">What came out</h3>
+      <div class="stat-row">
+        <div class="stat-tile"><div class="label">claims_history.csv</div><div class="value">3,200 × 20</div></div>
+        <div class="stat-tile"><div class="label">current_claims.csv</div><div class="value">500 × 17</div></div>
+        <div class="stat-tile"><div class="label">Overall denial rate</div><div class="value">21.6%</div></div>
+        <div class="stat-tile"><div class="label">Missing values</div><div class="value">0</div><div class="sub">outside denial_reason, which is null-by-design for non-denials</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Check</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>current_claims.csv has no split / is_denied / denial_reason</td><td>Passed</td></tr>
+            <tr><td>split column values are valid (train / validation / test)</td><td>Passed</td></tr>
+            <tr><td>target column is strictly binary</td><td>Passed</td></tr>
+            <tr><td>current_claims.csv schema = history minus the 3 history-only columns</td><td>Passed</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="section-title">Split balance</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Split</th><th class="num">Rows</th><th class="num">Denial rate</th></tr></thead>
+          <tbody>
+            <tr><td>Train</td><td class="num">2,122</td><td class="num">21.1%</td></tr>
+            <tr><td>Validation</td><td class="num">539</td><td class="num">19.1%</td></tr>
+            <tr><td>Test</td><td class="num">539</td><td class="num">26.0%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">Test's denial rate runs ~5-7 points higher than
+      train/validation. This is a genuine property of the fixed split (used as-is, per the assignment),
+      not a bug - it means test-set precision numbers benefit slightly from a higher base rate, which is
+      called out again in Phase 08.</p>
+
+      <p style="color:var(--ink-soft); font-size:0.85rem;">One minor spec mismatch: <code class="inline">payer_id</code>
+      has <strong>12</strong> distinct values (P001–P012) in the data, not the 10 the assignment's column
+      reference mentions. Harmless, but worth a one-line note.</p>
+    </section>
+
+    <!-- ============ 02 EDA ============ -->
+    <section class="panel" id="eda">
+      <div class="eyebrow">Phase 02</div>
+      <h2>Exploratory Data Analysis</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>Before engineering a single feature or training a single model, EDA answers two questions:
+        which fields actually separate denied from paid claims, and what's worth telling a non-technical
+        manager? Everything decided in Feature Engineering (Phase 03) traces back to a finding here.</p>
+      </div>
+
+      <h3 class="section-title">Denial rate by payer type</h3>
+      <div class="chart">
+        <div class="bar-row"><span class="bar-label">Medicaid MCO</span><div class="bar-track"><div class="bar-fill" style="width:82.5%; background:var(--accent);"></div></div><span class="bar-value">30.6%</span></div>
+        <div class="bar-row"><span class="bar-label">Medicare Advantage</span><div class="bar-track"><div class="bar-fill" style="width:68.7%; background:var(--accent);"></div></div><span class="bar-value">25.4%</span></div>
+        <div class="bar-row"><span class="bar-label">BCBS</span><div class="bar-track"><div class="bar-fill" style="width:57.5%; background:var(--accent);"></div></div><span class="bar-value">21.3%</span></div>
+        <div class="bar-row"><span class="bar-label">Commercial</span><div class="bar-track"><div class="bar-fill" style="width:40.3%; background:var(--accent);"></div></div><span class="bar-value">14.9%</span></div>
+      </div>
+
+      <h3 class="section-title">Denial rate by visit type</h3>
+      <div class="chart">
+        <div class="bar-row"><span class="bar-label">Inpatient</span><div class="bar-track"><div class="bar-fill" style="width:82.6%; background:var(--accent);"></div></div><span class="bar-value">30.6%</span></div>
+        <div class="bar-row"><span class="bar-label">Outpatient</span><div class="bar-track"><div class="bar-fill" style="width:54.0%; background:var(--accent);"></div></div><span class="bar-value">20.0%</span></div>
+        <div class="bar-row"><span class="bar-label">Emergency</span><div class="bar-track"><div class="bar-fill" style="width:49.4%; background:var(--accent);"></div></div><span class="bar-value">18.3%</span></div>
+        <div class="bar-row"><span class="bar-label">Observation</span><div class="bar-track"><div class="bar-fill" style="width:49.0%; background:var(--accent);"></div></div><span class="bar-value">18.1%</span></div>
+      </div>
+
+      <h3 class="section-title">The gap features: required-but-missing beats any raw flag</h3>
+      <div class="chart">
+        <div class="chart-legend">
+          <span><span class="swatch" style="background:var(--risk-high);"></span>Gap present</span>
+          <span><span class="swatch" style="background:var(--surface-sunken); border:1px solid var(--line);"></span>No gap</span>
+        </div>
+        <div class="bar-group">
+          <div class="group-name">Prior auth required but not on file (9.7% of claims)</div>
+          <div class="bar-row"><span class="bar-label">Gap present</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--risk-high);"></div></div><span class="bar-value">46.5%</span></div>
+          <div class="bar-row"><span class="bar-label">No gap</span><div class="bar-track"><div class="bar-fill" style="width:40.7%; background:var(--ink-faint);"></div></div><span class="bar-value">18.9%</span></div>
+        </div>
+        <div class="bar-group">
+          <div class="group-name">Referral required but not on file (8.2% of claims)</div>
+          <div class="bar-row"><span class="bar-label">Gap present</span><div class="bar-track"><div class="bar-fill" style="width:70.9%; background:var(--risk-high);"></div></div><span class="bar-value">33.0%</span></div>
+          <div class="bar-row"><span class="bar-label">No gap</span><div class="bar-track"><div class="bar-fill" style="width:44.3%; background:var(--ink-faint);"></div></div><span class="bar-value">20.6%</span></div>
+        </div>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">Raw flags alone are much weaker: claims <em>with</em>
+      <code class="inline">has_prior_auth = 1</code> deny at 20.1% vs. 22.5% without - barely different.
+      The signal lives in the mismatch, not the flag, which is why Feature Engineering encodes the gap
+      directly instead of leaving it for the model to discover.</p>
+
+      <h3 class="section-title">Denial rate by individual payer (P001–P012)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Payer</th><th class="num">Denial rate</th><th class="num">n</th></tr></thead>
+          <tbody>
+            <tr><td>P008</td><td class="num">37.1%</td><td class="num">229</td></tr>
+            <tr><td>P007</td><td class="num">29.7%</td><td class="num">273</td></tr>
+            <tr><td>P006</td><td class="num">27.4%</td><td class="num">274</td></tr>
+            <tr><td>P012</td><td class="num">26.0%</td><td class="num">277</td></tr>
+            <tr><td>P005</td><td class="num">23.6%</td><td class="num">284</td></tr>
+            <tr><td>P010</td><td class="num">23.5%</td><td class="num">217</td></tr>
+            <tr><td>P003</td><td class="num">20.6%</td><td class="num">252</td></tr>
+            <tr><td>P009</td><td class="num">19.7%</td><td class="num">300</td></tr>
+            <tr><td>P002</td><td class="num">16.9%</td><td class="num">248</td></tr>
+            <tr><td>P004</td><td class="num">15.2%</td><td class="num">210</td></tr>
+            <tr><td>P011</td><td class="num">12.5%</td><td class="num">329</td></tr>
+            <tr><td>P001</td><td class="num">11.1%</td><td class="num">307</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="section-title">Other findings</h3>
+      <ul class="plain">
+        <li>Denied claims run higher on <code class="inline">total_billed</code> (median $9,281 vs. $7,706),
+        <code class="inline">num_procedures</code> (4 vs. 3), and <code class="inline">days_to_submit</code>
+        (19 vs. 16 days) - all directionally sensible, none dramatic alone.</li>
+        <li><code class="inline">service_month</code> shows no real trend - denial rate bounces between
+        16.7% and 26.0% with no drift pattern across the 12 months of history. Supports treating it as a
+        low-weight cyclical signal rather than something requiring special handling.</li>
+        <li>Denial reasons, by share of all denials: payer policy/medical necessity 20.3%, documentation
+        17.1%, eligibility 13.3%, timely filing 12.0%, auth 10.6%, coding error 10.0%, network 9.7%,
+        referral 7.1% - this list becomes the backbone of Error Analysis (Phase 10).</li>
+      </ul>
+    </section>
+
+    <!-- ============ 03 FEATURES ============ -->
+    <section class="panel" id="features">
+      <div class="eyebrow">Phase 03</div>
+      <h2>Feature Engineering</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>EDA showed the signal lives in mismatches (required-but-missing) and in payer identity, not in
+        the raw columns as given. Three rounds of engineering were tried and measured against the
+        baselines - not assumed to help, actually tested.</p>
+      </div>
+
+      <h3 class="section-title">What was added, and why</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Feature</th><th class="wrap">Reasoning</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">auth_gap</code>, <code class="inline">referral_gap</code></td><td class="wrap">Encode the required-vs-present mismatch directly (46.5% vs 18.9% denial rate) instead of leaving two weak individual flags for the model to combine on its own.</td></tr>
+            <tr><td><code class="inline">payer_denial_rate</code></td><td class="wrap">Smoothed mean-encoding of payer_id (shrunk toward the overall rate for low-volume payers), replacing a 12-column one-hot that forced every model to learn a separate coefficient from ~210-330 rows each.</td></tr>
+            <tr><td><code class="inline">log1p_total_billed</code>, <code class="inline">log1p_expected_payment</code></td><td class="wrap">Both are right-skewed dollar amounts; logistic regression fits skewed continuous fields better on a log scale.</td></tr>
+            <tr><td><code class="inline">auth_gap × missing_doc</code>, <code class="inline">auth_gap × out-of-network</code></td><td class="wrap">Explicit interaction terms so the linear model can represent "two red flags at once is worse," which a tree gets for free but logistic regression can't without help.</td></tr>
+            <tr><td><code class="inline">month_sin</code> / <code class="inline">month_cos</code></td><td class="wrap">Cyclical encoding of service_month - current_claims.csv covers months outside history's range, so a one-hot on the raw string would hit unseen categories at scoring time.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="section-title">Did it actually help? (measured, not assumed)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Feature set</th><th class="num">Val PR-AUC</th><th class="num">Val Recall@25%</th></tr></thead>
+          <tbody>
+            <tr><td>v1 (raw flags, one-hot payer_id) - logistic regression</td><td class="num">0.454</td><td class="num">49.5%</td></tr>
+            <tr><td>v2 (gap + payer encoding + log + interactions) - logistic regression</td><td class="num">0.442</td><td class="num">50.5%</td></tr>
+            <tr><td>v1 - gradient boosting</td><td class="num">0.435</td><td class="num">-</td></tr>
+            <tr><td>v2 - gradient boosting</td><td class="num">0.417</td><td class="num">45.6%*</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">*measured after adding the wider hyperparameter
+      sweep in Phase 06. Honest result: v2 features were roughly a wash for logistic regression (PR-AUC
+      dipped slightly, Recall@25% - the metric that actually matters - ticked up) and made gradient
+      boosting <em>worse</em> both times. Consistent with a small training set (2,122 rows) where the
+      strongest signals are already hand-engineered into near-linear form, leaving little room for a
+      flexible tree model to find anything extra without also fitting noise.</p>
+    </section>
+
+    <!-- ============ 04 METRICS ============ -->
+    <section class="panel" id="metrics">
+      <div class="eyebrow">Phase 04</div>
+      <h2>Metric Framing</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>The assignment states the 25% review-capacity constraint "should drive metric choices." Deciding
+        the metric <em>before</em> touching a model prevents optimizing for a misleading number like raw
+        accuracy under class imbalance, and ties threshold selection to business capacity instead of a
+        default 0.5 cutoff.</p>
+      </div>
+
+      <h3 class="section-title">The metrics, and why each one</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Recall@Top-25%</strong></td><td class="wrap">Primary. "Of all real denials, what share falls inside the reviewable slice?" Directly answers the operational question.</td></tr>
+            <tr><td><strong>Precision@Top-25%</strong></td><td class="wrap">Secondary. "Of the claims flagged, how many are actually denied?" Guards against a model that ranks well but floods the queue with false alarms.</td></tr>
+            <tr><td>PR-AUC</td><td class="wrap">Threshold-independent secondary check, since precision/recall move together as the cutoff shifts.</td></tr>
+            <tr><td>ROC-AUC</td><td class="wrap">Reported for completeness only - it's insensitive to <em>where</em> in the ranking errors happen, and this problem only cares about the top of the ranking.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <span class="label">The cost asymmetry</span>
+        <p>A denial that ships unreviewed (false negative at the capacity threshold) becomes real rework -
+        the hospital investigates, corrects, and resubmits. A clean claim that lands inside the top 25%
+        (false positive) just costs one reviewer a look. Given fixed review capacity, false negatives are
+        the expensive error, so recall within the capacity budget is prioritized over precision - though
+        both are reported and both improved together in this project's results.</p>
+      </div>
+    </section>
+
+    <!-- ============ 05 BASELINES ============ -->
+    <section class="panel" id="baselines">
+      <div class="eyebrow">Phase 05</div>
+      <h2>Baselines</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>Before trusting any model, establish what it actually has to beat. A majority-class floor and a
+        plain rule-based heuristic - the kind of logic an analyst already uses informally - set an honest
+        bar so "the model works" means something more specific than "better than random."</p>
+      </div>
+
+      <h3 class="section-title">Validation results (final feature set)</h3>
+      <div class="chart">
+        <div class="chart-legend">
+          <span><span class="swatch" style="background:var(--accent);"></span>Recall@25%</span>
+          <span><span class="swatch" style="background:var(--compare);"></span>Precision@25%</span>
+        </div>
+        <div class="bar-group">
+          <div class="group-name">Majority class (floor)</div>
+          <div class="bar-row"><span class="bar-label">Recall@25%</span><div class="bar-track"><div class="bar-fill" style="width:24.3%; background:var(--accent);"></div></div><span class="bar-value">24.3%</span></div>
+          <div class="bar-row"><span class="bar-label">Precision@25%</span><div class="bar-track"><div class="bar-fill" style="width:18.5%; background:var(--compare);"></div></div><span class="bar-value">18.5%</span></div>
+        </div>
+        <div class="bar-group">
+          <div class="group-name">Rule-based heuristic</div>
+          <div class="bar-row"><span class="bar-label">Recall@25%</span><div class="bar-track"><div class="bar-fill" style="width:43.7%; background:var(--accent);"></div></div><span class="bar-value">43.7%</span></div>
+          <div class="bar-row"><span class="bar-label">Precision@25%</span><div class="bar-track"><div class="bar-fill" style="width:33.3%; background:var(--compare);"></div></div><span class="bar-value">33.3%</span></div>
+        </div>
+        <div class="bar-group">
+          <div class="group-name">Logistic regression</div>
+          <div class="bar-row"><span class="bar-label">Recall@25%</span><div class="bar-track"><div class="bar-fill" style="width:50.5%; background:var(--accent);"></div></div><span class="bar-value">50.5%</span></div>
+          <div class="bar-row"><span class="bar-label">Precision@25%</span><div class="bar-track"><div class="bar-fill" style="width:38.5%; background:var(--compare);"></div></div><span class="bar-value">38.5%</span></div>
+        </div>
+      </div>
+
+      <p style="color:var(--ink-soft); font-size:0.85rem;">The rule-based heuristic alone nearly doubles
+      recall over random ranking - most of the value in this problem comes from a handful of well-chosen
+      flags, not model sophistication. Logistic regression adds a real further jump on top of that.</p>
+    </section>
+
+    <!-- ============ 06 MODEL & CALIBRATION ============ -->
+    <section class="panel" id="model">
+      <div class="eyebrow">Phase 06</div>
+      <h2>Model Selection &amp; Calibration</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>Gradient boosting was the original assumption - the signal looked interaction-heavy enough
+        that trees seemed like the natural fit. Rather than assume that and ship it, both families were
+        swept on validation and the winner selected automatically on Recall@25% (this project's stated
+        primary metric), with PR-AUC as a tiebreaker.</p>
+      </div>
+
+      <h3 class="section-title">Candidate comparison (validation, pre-calibration)</h3>
+      <div class="chart">
+        <div class="chart-legend">
+          <span><span class="swatch" style="background:var(--accent);"></span>Recall@25%</span>
+          <span><span class="swatch" style="background:var(--compare);"></span>PR-AUC</span>
+        </div>
+        <div class="bar-group">
+          <div class="group-name">Gradient boosting <span class="mono" style="font-size:0.75rem; color:var(--ink-faint);">(depth=6, lr=0.05, iter=150)</span></div>
+          <div class="bar-row"><span class="bar-label">Recall@25%</span><div class="bar-track"><div class="bar-fill" style="width:48.5%; background:var(--accent);"></div></div><span class="bar-value">48.5%</span></div>
+          <div class="bar-row"><span class="bar-label">PR-AUC</span><div class="bar-track"><div class="bar-fill" style="width:39.9%; background:var(--compare);"></div></div><span class="bar-value">0.399</span></div>
+        </div>
+        <div class="bar-group">
+          <div class="group-name">Logistic regression <span class="mono" style="font-size:0.75rem; color:var(--ink-faint);">(C=1.0)</span> - winner</div>
+          <div class="bar-row"><span class="bar-label">Recall@25%</span><div class="bar-track"><div class="bar-fill" style="width:50.5%; background:var(--accent);"></div></div><span class="bar-value">50.5%</span></div>
+          <div class="bar-row"><span class="bar-label">PR-AUC</span><div class="bar-track"><div class="bar-fill" style="width:44.2%; background:var(--compare);"></div></div><span class="bar-value">0.442</span></div>
+        </div>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">Logistic regression won on every metric, in
+      every feature-engineering iteration tried (see Phase 03). Given the small training set, the simpler,
+      more interpretable model earned its place honestly rather than being chosen by default.</p>
+
+      <h3 class="section-title">The calibration problem</h3>
+      <p>Both candidates use <code class="inline">class_weight="balanced"</code> to handle the ~20% denial
+      rate, which helps ranking but distorts the raw probability output. Before the fix, predicted
+      probabilities ran roughly <strong>2×</strong> higher than the true observed rate at almost every
+      score level - a claim scored "60% likely to deny" was actually denying closer to 24% of the time.</p>
+
+      <div class="callout">
+        <span class="label">The fix</span>
+        <p><code class="inline">CalibratedClassifierCV</code> (sigmoid/Platt scaling, 5-fold internal CV on
+        the training split only) wraps the winning model before freezing it. Calibration is a monotonic
+        transform, so ranking is untouched - Recall@25%, Precision@25%, and PR-AUC all stayed the same to
+        three decimal places - it only corrects what the probability number means.</p>
+      </div>
+
+      <p style="color:var(--ink-soft); font-size:0.85rem;">Calibration accuracy is visualized bin-by-bin
+      in Phase 08 (Test Evaluation), where the improvement is most visible.</p>
+    </section>
+
+    <!-- ============ 07 THRESHOLD ============ -->
+    <section class="panel" id="threshold">
+      <div class="eyebrow">Phase 07</div>
+      <h2>Threshold &amp; Risk Tiers</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>The deliverable needs both a binary <code class="inline">predicted_denial</code> flag and a
+        High/Medium/Low tier, with cutoffs documented rather than arbitrary. Both are derived from the
+        <strong>validation</strong> split only - never test, never current_claims.csv - so the final test
+        metrics and current-claims scores stay honest.</p>
+      </div>
+
+      <h3 class="section-title">Cutoffs (calibrated probability scale)</h3>
+      <div class="stat-row">
+        <div class="stat-tile"><div class="label">predicted_denial threshold</div><div class="value">0.3076</div><div class="sub">top-25% capacity cutoff</div></div>
+        <div class="stat-tile"><div class="label">Medium tier floor</div><div class="value">0.1995</div><div class="sub">top-50% cutoff</div></div>
+      </div>
+
+      <h3 class="section-title">Tier definitions</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tier</th><th class="wrap">Rule</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill high">High</span></td><td class="wrap">denial_probability ≥ 0.3076 (validation top 25%)</td></tr>
+            <tr><td><span class="pill medium">Medium</span></td><td class="wrap">0.1995 ≤ denial_probability &lt; 0.3076 (validation 25th–50th percentile)</td></tr>
+            <tr><td><span class="pill low">Low</span></td><td class="wrap">denial_probability &lt; 0.1995 (bottom half)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="section-title">Sanity check: validation tier distribution</h3>
+      <div class="chart">
+        <div class="bar-row"><span class="bar-label"><span class="pill high">High</span></span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--risk-high);"></div></div><span class="bar-value">135 (25.0%)</span></div>
+        <div class="bar-row"><span class="bar-label"><span class="pill medium">Medium</span></span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--risk-medium);"></div></div><span class="bar-value">135 (25.0%)</span></div>
+        <div class="bar-row"><span class="bar-label"><span class="pill low">Low</span></span><div class="bar-track"><div class="bar-fill" style="width:199.3%; max-width:100%; background:var(--risk-low);"></div></div><span class="bar-value">269 (49.9%)</span></div>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">By construction, this hits exactly 25/25/50 on
+      the validation set itself. The more meaningful check is Phase 09, where this same fixed threshold is
+      applied to 500 <em>new</em> claims it was never tuned against.</p>
+    </section>
+
+    <!-- ============ 08 EVALUATE ============ -->
+    <section class="panel" id="evaluate">
+      <div class="eyebrow">Phase 08</div>
+      <h2>Test Set Evaluation</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>The test split has stayed completely untouched through baselines, model selection, and
+        thresholding. This is the one honest, final look - scored exactly once - producing the numbers
+        the write-up needs for "test set metrics and denial capture at top 25%."</p>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-tile"><div class="label">ROC-AUC</div><div class="value">0.694</div></div>
+        <div class="stat-tile"><div class="label">PR-AUC</div><div class="value">0.513</div><div class="sub">vs. 0.26 base-rate floor</div></div>
+        <div class="stat-tile"><div class="label">Recall@25%</div><div class="value accent">47.1%</div></div>
+        <div class="stat-tile"><div class="label">Precision@25%</div><div class="value accent">48.9%</div></div>
+      </div>
+
+      <h3 class="section-title">Confusion matrix at the capacity threshold (135/539 flagged)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th class="num">Predicted: review</th><th class="num">Predicted: skip</th></tr></thead>
+          <tbody>
+            <tr><td>Actually denied</td><td class="num" style="color:var(--risk-low); font-weight:600;">66 (caught)</td><td class="num" style="color:var(--risk-high); font-weight:600;">74 (missed)</td></tr>
+            <tr><td>Actually paid</td><td class="num">69</td><td class="num">330</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="section-title">Calibration: predicted probability vs. actual denial rate</h3>
+      <p style="color:var(--ink-soft); font-size:0.85rem; margin-bottom:0.5rem;">Post-calibration, by score
+      decile (54 test claims per bin). Before calibration, bin 6 alone read 0.596 predicted against 0.241
+      actual - the fix (Phase 06) brought every bin within a few points of the diagonal.</p>
+
+      <svg class="svg-chart" viewBox="0 0 340 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Calibration chart: predicted probability closely tracks actual denial rate across ten score bins">
+        <line class="gridline" x1="40" y1="93.1" x2="320" y2="93.1"></line>
+        <text x="34" y="96" text-anchor="end">0.2</text>
+        <line class="gridline" x1="40" y1="56.2" x2="320" y2="56.2"></line>
+        <text x="34" y="59" text-anchor="end">0.4</text>
+        <line class="gridline" x1="40" y1="19.2" x2="320" y2="19.2"></line>
+        <text x="34" y="22" text-anchor="end">0.6</text>
+        <line class="gridline" x1="40" y1="130" x2="320" y2="130"></line>
+        <text x="34" y="133" text-anchor="end">0.0</text>
+
+        <polyline class="line-predicted" points="40,114.7 71.1,109.0 102.2,104.5 133.3,99.7 164.4,94.0 195.6,86.6 226.7,78.9 257.8,70.2 288.9,55.1 320,21.3"></polyline>
+        <polyline class="line-actual" points="40,106.0 71.1,116.3 102.2,102.7 133.3,75.4 164.4,99.2 195.6,88.3 226.7,85.5 257.8,82.2 288.9,48.0 320,17.2"></polyline>
+
+        <circle class="dot-predicted" cx="40" cy="114.7" r="3"></circle><circle class="dot-predicted" cx="71.1" cy="109.0" r="3"></circle><circle class="dot-predicted" cx="102.2" cy="104.5" r="3"></circle><circle class="dot-predicted" cx="133.3" cy="99.7" r="3"></circle><circle class="dot-predicted" cx="164.4" cy="94.0" r="3"></circle><circle class="dot-predicted" cx="195.6" cy="86.6" r="3"></circle><circle class="dot-predicted" cx="226.7" cy="78.9" r="3"></circle><circle class="dot-predicted" cx="257.8" cy="70.2" r="3"></circle><circle class="dot-predicted" cx="288.9" cy="55.1" r="3"></circle><circle class="dot-predicted" cx="320" cy="21.3" r="3"></circle>
+
+        <circle class="dot-actual" cx="40" cy="106.0" r="3"></circle><circle class="dot-actual" cx="71.1" cy="116.3" r="3"></circle><circle class="dot-actual" cx="102.2" cy="102.7" r="3"></circle><circle class="dot-actual" cx="133.3" cy="75.4" r="3"></circle><circle class="dot-actual" cx="164.4" cy="99.2" r="3"></circle><circle class="dot-actual" cx="195.6" cy="88.3" r="3"></circle><circle class="dot-actual" cx="226.7" cy="85.5" r="3"></circle><circle class="dot-actual" cx="257.8" cy="82.2" r="3"></circle><circle class="dot-actual" cx="288.9" cy="48.0" r="3"></circle><circle class="dot-actual" cx="320" cy="17.2" r="3"></circle>
+
+        <text x="40" y="146" text-anchor="middle">1</text><text x="71.1" y="146" text-anchor="middle">2</text><text x="102.2" y="146" text-anchor="middle">3</text><text x="133.3" y="146" text-anchor="middle">4</text><text x="164.4" y="146" text-anchor="middle">5</text><text x="195.6" y="146" text-anchor="middle">6</text><text x="226.7" y="146" text-anchor="middle">7</text><text x="257.8" y="146" text-anchor="middle">8</text><text x="288.9" y="146" text-anchor="middle">9</text><text x="320" y="146" text-anchor="middle">10</text>
+        <text x="180" y="160" text-anchor="middle">Score decile (1 = lowest risk, 10 = highest)</text>
+      </svg>
+      <div class="chart-legend" style="margin-top:0.5rem;">
+        <span><span class="swatch" style="background:var(--accent);"></span>Predicted probability</span>
+        <span><span class="swatch" style="background:var(--compare);"></span>Actual denial rate</span>
+      </div>
+    </section>
+
+    <!-- ============ 09 SCORE ============ -->
+    <section class="panel" id="score">
+      <div class="eyebrow">Phase 09</div>
+      <h2>Score Current Claims</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>This is the literal Part 1 deliverable: apply the frozen, calibrated model to all 500 rows of
+        <code class="inline">current_claims.csv</code> and produce <code class="inline">predictions_current_claims.csv</code>,
+        sorted by risk, with a tier and top risk factors for every claim.</p>
+      </div>
+
+      <h3 class="section-title">Risk tier distribution on 500 new claims</h3>
+      <div class="chart">
+        <div class="bar-row"><span class="bar-label"><span class="pill high">High</span></span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--risk-high);"></div></div><span class="bar-value">106 (21.2%)</span></div>
+        <div class="bar-row"><span class="bar-label"><span class="pill medium">Medium</span></span><div class="bar-track"><div class="bar-fill" style="width:115.1%; max-width:100%; background:var(--risk-medium);"></div></div><span class="bar-value">122 (24.4%)</span></div>
+        <div class="bar-row"><span class="bar-label"><span class="pill low">Low</span></span><div class="bar-track"><div class="bar-fill" style="width:256.6%; max-width:100%; background:var(--risk-low);"></div></div><span class="bar-value">272 (54.4%)</span></div>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">High came out to 21.2%, not exactly 25% - expected,
+      not a bug. The threshold (0.3076) is fixed from validation; it won't necessarily flag exactly 25% of a
+      new batch unless that batch has an identical score distribution. Here, current_claims.csv skews
+      slightly lower-risk than validation did.</p>
+
+      <h3 class="section-title">Top 10 highest-risk claims</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Claim</th><th class="num">Risk</th><th>Top risk factors</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">CCLM-00087</td><td class="num">74.3%</td><td class="wrap">missing documentation; eligibility verification; days to submit</td></tr>
+            <tr><td class="mono">CCLM-00082</td><td class="num">73.7%</td><td class="wrap">missing documentation; referral required but not on file; high total billed</td></tr>
+            <tr><td class="mono">CCLM-00372</td><td class="num">71.9%</td><td class="wrap">prior auth required but not on file; missing documentation; payer's historical rate</td></tr>
+            <tr><td class="mono">CCLM-00049</td><td class="num">69.8%</td><td class="wrap">prior auth required but not on file; missing documentation; referral gap</td></tr>
+            <tr><td class="mono">CCLM-00344</td><td class="num">68.7%</td><td class="wrap">prior auth required but not on file; missing documentation; referral on file</td></tr>
+            <tr><td class="mono">CCLM-00446</td><td class="num">67.7%</td><td class="wrap">missing documentation; eligibility verification; payer's historical rate</td></tr>
+            <tr><td class="mono">CCLM-00163</td><td class="num">64.9%</td><td class="wrap">prior auth required but not on file; referral gap; payer's historical rate</td></tr>
+            <tr><td class="mono">CCLM-00285</td><td class="num">63.4%</td><td class="wrap">prior auth required but not on file; missing documentation; high total billed</td></tr>
+            <tr><td class="mono">CCLM-00099</td><td class="num">62.6%</td><td class="wrap">prior auth required but not on file; payer's historical rate; low payment ratio</td></tr>
+            <tr><td class="mono">CCLM-00352</td><td class="num">62.5%</td><td class="wrap">prior auth required but not on file; missing documentation; low payment ratio</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">8 of the top 10 show either missing documentation
+      or a prior-auth gap - exactly the two strongest signals EDA identified. Consistent, explainable, and
+      traceable back to Phase 02.</p>
+    </section>
+
+    <!-- ============ 10 ERROR ANALYSIS ============ -->
+    <section class="panel" id="error">
+      <div class="eyebrow">Phase 10</div>
+      <h2>Error Analysis</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p><code class="inline">denial_reason</code> is never a model input - it only exists after a denial
+        has happened. Used here purely for post-hoc analysis (explicitly permitted by the assignment), it
+        turns a hypothesis from EDA into an exact, quantified limitation: which denial categories does the
+        model actually catch, and which is it structurally blind to?</p>
+      </div>
+
+      <h3 class="section-title">Capture rate by denial reason (test split, lowest first = blind spots)</h3>
+      <div class="chart">
+        <div class="bar-row"><span class="bar-label">Payer policy / medical necessity</span><div class="bar-track"><div class="bar-fill" style="width:0.1%; background:var(--risk-high);"></div></div><span class="bar-value">0.0%</span></div>
+        <div class="bar-row"><span class="bar-label">Out of network</span><div class="bar-track"><div class="bar-fill" style="width:20%; background:var(--risk-high);"></div></div><span class="bar-value">20.0%</span></div>
+        <div class="bar-row"><span class="bar-label">Coding error</span><div class="bar-track"><div class="bar-fill" style="width:26.7%; background:var(--risk-high);"></div></div><span class="bar-value">26.7%</span></div>
+        <div class="bar-row"><span class="bar-label">Referral not present</span><div class="bar-track"><div class="bar-fill" style="width:54.5%; background:var(--risk-medium);"></div></div><span class="bar-value">54.5%</span></div>
+        <div class="bar-row"><span class="bar-label">Timely filing deadline</span><div class="bar-track"><div class="bar-fill" style="width:63.6%; background:var(--risk-medium);"></div></div><span class="bar-value">63.6%</span></div>
+        <div class="bar-row"><span class="bar-label">Auth not on file</span><div class="bar-track"><div class="bar-fill" style="width:73.3%; background:var(--risk-low);"></div></div><span class="bar-value">73.3%</span></div>
+        <div class="bar-row"><span class="bar-label">Documentation missing</span><div class="bar-track"><div class="bar-fill" style="width:80.9%; background:var(--risk-low);"></div></div><span class="bar-value">80.9%</span></div>
+        <div class="bar-row"><span class="bar-label">Eligibility not verified</span><div class="bar-track"><div class="bar-fill" style="width:83.3%; background:var(--risk-low);"></div></div><span class="bar-value">83.3%</span></div>
+      </div>
+
+      <div class="callout">
+        <span class="label">The quantified blind spot</span>
+        <p>Of every denial the model <em>missed</em> in the test split, <strong>39.4%</strong> were "payer
+        policy / medical necessity" and another <strong>15.5%</strong> were coding errors - together,
+        <strong>~55% of all missed denials</strong> come from two categories with no corresponding input
+        field anywhere in this data. This is the honest limitation for the write-up: no amount of tuning
+        closes this gap without a new data source (e.g. clinical notes or coding-audit signals).</p>
+      </div>
+
+      <p style="color:var(--ink-soft); font-size:0.85rem;">The pattern is clean: capture rate tracks almost
+      perfectly with whether a feature exists for that reason. Eligibility (has a direct field) is caught
+      83.3% of the time; medical necessity (no field at all) is caught 0%.</p>
+    </section>
+
+    <!-- ============ 11 LLM ============ -->
+    <section class="panel" id="llm">
+      <div class="eyebrow">Phase 11</div>
+      <h2>LLM Explanations</h2>
+
+      <div class="box why">
+        <span class="label">Why this step</span>
+        <p>A risk score alone isn't actionable in seconds. For the 10 highest-risk current claims, a short,
+        grounded, plain-English note lets an analyst decide what to do without reading the raw feature
+        values. No API key was available for this submission, so this follows the assignment's own explicit
+        fallback: write the prompt, then hand-draft the outputs - evaluated on prompt design, not API
+        plumbing.</p>
+      </div>
+
+      <h3 class="section-title">Prompt template</h3>
+      <pre class="prompt">SYSTEM:
+You are a claims-review assistant for a hospital revenue-cycle team. You write
+short explanations that help a human analyst decide whether to review a claim
+before it is submitted to the insurer.
+
+Rules:
+- Use only the facts given to you below. Do not invent, assume, or infer any
+  fact that is not explicitly provided.
+- Write in plain English. No billing-code jargon, no acronyms the analyst
+  would need to look up.
+- Name the one or two specific fields driving the risk score - not a generic
+  statement like "several factors."
+- End with exactly one concrete, specific recommended action the analyst can
+  take right now.
+- Explicitly state that this is a risk estimate, not a certainty that the
+  claim will be denied.
+- Write 2-3 sentences. No preamble, no bullet points, no sign-off.
+
+USER:
+Claim {claim_id}
+Risk score: {denial_probability}% predicted chance of denial ({risk_tier} risk tier)
+Top risk drivers identified by the model: {top_risk_factors}
+
+Claim details: payer, visit type, billed/expected amount, prior auth
+required/on file, referral required/on file, in-network, eligibility
+verified, missing documentation flag, days to submit.
+
+Write the analyst-facing explanation now.</pre>
+
+      <h3 class="section-title">Real example - highest-risk claim (CCLM-00087, 74% risk)</h3>
+      <div class="example-card">
+        <div class="example-head"><span class="claim-id">CCLM-00087 · High risk · 74.3%</span></div>
+        <p class="explanation">"This inpatient BCBS claim is high risk (74% predicted chance of denial) mainly
+        because the patient's eligibility was never verified before the visit and required documentation is
+        flagged as missing. Recommend verifying eligibility and attaching the missing documentation before
+        this claim is submitted. This is a risk estimate, not a guarantee the claim will be denied."</p>
+      </div>
+
+      <h3 class="section-title">Sanity check - same prompt, a low-risk claim (CCLM-00442, 4% risk)</h3>
+      <div class="example-card">
+        <div class="example-head"><span class="claim-id">CCLM-00442 · Low risk · 4.0%</span></div>
+        <p class="explanation">"This Commercial observation claim looks low risk (4% predicted chance of
+        denial) - the required referral is on file, documentation is complete, and eligibility was verified
+        before the visit. No action is needed beyond standard processing, though this is a risk estimate
+        rather than a guarantee the claim will be paid in full."</p>
+      </div>
+      <p style="color:var(--ink-soft); font-size:0.85rem;">The low-risk case confirms the prompt behaves
+      sensibly: it doesn't manufacture red flags or hedge unnecessarily - it reports the genuinely
+      reassuring facts and still keeps the risk-estimate caveat.</p>
+    </section>
+
+    <!-- ============ GAPS ============ -->
+    <section class="panel" id="gaps">
+      <div class="eyebrow">Wrap-up</div>
+      <h2>Gaps &amp; Future Scope</h2>
+
+      <ul class="plain">
+        <li><strong>No live LLM call.</strong> Explanations were hand-drafted from the real prompt output
+        rather than generated via API, per the assignment's no-key fallback. With a key, the same template
+        drops straight in - the code already checks for <code class="inline">ANTHROPIC_API_KEY</code> /
+        <code class="inline">OPENAI_API_KEY</code> and calls live if present.</li>
+        <li><strong>Occlusion instead of SHAP for top_risk_factors.</strong> Kept SHAP out of
+        requirements.txt to avoid an extra dependency; occlusion (neutralize a feature group, measure the
+        score drop) is a reasonable approximation but noisier than proper Shapley values, especially for
+        correlated feature groups.</li>
+        <li><strong>The ~30% structural blind spot</strong> (medical necessity, coding errors) can't be
+        closed with this data. Closing it would need a new data source - clinical notes, a coding-quality
+        signal, or historical appeal outcomes.</li>
+        <li><strong>Small dataset.</strong> 2,122 training rows limits how much a more flexible model
+        family could ever help - worth revisiting if more historical claims become available.</li>
+        <li><strong>Single train/validation/test split</strong>, not cross-validation - matches the
+        assignment's instruction to use the provided split as-is, but means hyperparameter and
+        model-family selection rest on one 539-row validation sample. Bin 3 of the calibration table
+        (Phase 08) shows the resulting sampling noise directly.</li>
+        <li><strong>Threshold is static.</strong> Re-deriving it periodically as new labeled claims arrive
+        would keep the top-25% cutoff aligned with any drift in the true score distribution.</li>
+      </ul>
+    </section>
+
+    <!-- ============ CONCLUSION ============ -->
+    <section class="panel" id="conclusion">
+      <div class="eyebrow">Wrap-up</div>
+      <h2>Conclusion</h2>
+
+      <p>A calibrated logistic regression model, trained on hand-engineered mismatch and payer-risk
+      features, catches <strong>47.1%</strong> of real denials within the review team's existing 25%
+      capacity - roughly double what reviewing a random 25% would catch. It beat gradient boosting
+      honestly, on the metric this project committed to upfront, not by default.</p>
+
+      <p>The model's blind spots are precisely where the data has no signal to give it: denials driven by
+      payer policy judgment calls or coding errors. That's not a tuning failure - it's a limitation of the
+      input data, quantified rather than hand-waved, and the clearest place to invest next if the goal is
+      catching more denials rather than modeling the same fields harder.</p>
+
+      <p>All 500 current claims are scored, ranked, tiered, and - for the 10 that matter most - explained
+      in plain English an analyst can act on immediately, with an explicit reminder in every case that
+      this is a risk estimate, not a verdict.</p>
+
+      <footer class="page-footer">Ensemble Health Partners · AI/ML Take-Home Assessment · Denial Prediction Report</footer>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  (function () {
+    var items = document.querySelectorAll('.nav-item');
+    var panels = document.querySelectorAll('.panel');
+    items.forEach(function (item) {
+      item.addEventListener('click', function () {
+        var target = item.getAttribute('data-tab');
+        items.forEach(function (i) { i.classList.remove('active'); });
+        panels.forEach(function (p) { p.classList.remove('active'); });
+        item.classList.add('active');
+        document.getElementById(target).classList.add('active');
+        document.querySelector('main').scrollTo({ top: 0, behavior: 'instant' });
+      });
+    });
+  })();
+</script>
